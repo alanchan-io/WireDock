@@ -1,0 +1,22 @@
+# 開發環境與建置輸出
+.venv/
+bin/
+obj/
+__pycache__/
+*.pyc
+*.pyo
+*.user
+*.suo
+.vs/
+
+# 本機產物 / 臨時檔
+p0/
+.workbuddy/
+*.bak
+*.log
+*.jsonl
+*.tmp
+
+# 系統
+Thumbs.db
+.DS_Store
