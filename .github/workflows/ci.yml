@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  python-syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # Syntax check only: this does not install dependencies, connect to a
+      # phone, or prove the engine/MCP server work against a real device.
+      - name: Compile Python sources
+        run: python -m compileall -q src/WireDock.Engine src/WireDock.Mcp
+
+  build-ui:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      # Build check only: CI has no iPhone attached, so mirroring, input,
+      # audio and reconnect behaviour are not exercised here.
+      - name: Build WinUI UI (x64)
+        run: dotnet build src/WireDock.Ui/WireDock.Ui.csproj -c Release -p:Platform=x64
