@@ -1,0 +1,50 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version without the v prefix"
+        required: true
+        default: "0.1.0"
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Build release zip
+        shell: pwsh
+        run: |
+          $version = "${{ inputs.version }}"
+          if (-not $version) { $version = "${{ github.ref_name }}".TrimStart("v") }
+          ./scripts/package-release.ps1 -Version $version
+      - name: Publish GitHub release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = "${{ inputs.version }}"
+          if (-not $version) { $version = "${{ github.ref_name }}".TrimStart("v") }
+          $zip = "dist/WireDock-$version-win-x64.zip"
+          $notes = @"
+          WireDock $version for Windows x64.
+
+          Download the zip, unzip it, run Setup-WireDock.bat once, plug in your iPhone, then run Start-WireDock.bat.
+
+          Requirements: Windows 11 x64, iPhone on iOS 27.x, Python 3.12, and the Apple Devices app. Other environments are untested.
+
+          The MCP server is read-only by default; control tools require set_control(enabled=true), and emergency_stop revokes control immediately.
+
+          Licensed under GPL-3.0.
+          "@
+          gh release create "v$version" $zip --target "${{ github.sha }}" --title "WireDock $version" --notes $notes
