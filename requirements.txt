@@ -1,0 +1,15 @@
+# WireDock Python dependencies (Python 3.12)
+# Direct imports / subprocess use in src/WireDock.Engine and src/WireDock.Mcp:
+#   pymobiledevice3 - serve-web mirroring, screen capture, sensor CLI (subprocess)
+#   mcp             - local MCP server (src/WireDock.Mcp/server.py)
+#   pillow          - screenshot handling in the MCP server
+#   bleak           - BLE sensor bridge (lazy import in bt_sensor.py)
+#   numpy, av       - HEVC decode in native_decoder.py
+#   sounddevice     - phone audio output (lazy import in native_decoder.py)
+pymobiledevice3
+mcp
+pillow
+bleak
+numpy
+av
+sounddevice

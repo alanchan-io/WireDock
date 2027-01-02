@@ -1,5 +1,100 @@
 # WireDock
 
+WireDock mirrors and controls an iPhone from Windows over a USB cable, and
+exposes a local MCP server so an AI agent you choose can view and operate the
+phone through it. It is an early, still-learning open-source project, built on
+[pymobiledevice3](https://github.com/doronz88/pymobiledevice3) for the device
+connection — WireDock does not implement its own mirroring protocol.
+
+What is in the box:
+
+| Path | What it is |
+| --- | --- |
+| `src/WireDock.Ui/` | WinUI 3 mirror window (C#): mouse/trackpad, keyboard input, toolbar (power / volume / mute / home / reload) |
+| `src/WireDock.Engine/` | Local engine: `native_decoder.py` (PyAV decode of the serve-web HEVC stream into a local TCP frame hub), `sensor_service.py` (orientation) |
+| `src/WireDock.Mcp/` | Local MCP server over stdio: screenshot, tap, swipe, typing, buttons, clipboard, sensors, Bluetooth tools |
+| `ios/WireDockSensorBridge/` | Swift bridge file for an iPhone app to send CoreMotion data to the PC over BLE |
+
+## Requirements
+
+Tested setup so far (other setups are unverified):
+
+- Windows 11 (x64)
+- iPhone on iOS 27.x, connected by USB cable; follow any trust/developer
+  prompts on the phone on first connection
+- Python 3.12
+- The Apple Devices app installed (present on the test machine; provides the
+  Apple USB driver)
+
+## Install and run
+
+From a release zip (when available): unzip, run `Setup-WireDock.bat` once
+(it creates `.venv` and installs `requirements.txt`), then run
+`Start-WireDock.bat`.
+
+From source:
+
+```powershell
+python -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+dotnet build src/WireDock.Ui/WireDock.Ui.csproj -c Debug -p:Platform=x64
+```
+
+Then launch the built `WireDock.Ui.exe` with the iPhone plugged in. The UI
+starts the pymobiledevice3 `serve-web` backend and the native decoder itself;
+it finds them via the `.venv` in the repository/package root (or the
+`WIREDOCK_ROOT` environment variable).
+
+## MCP server
+
+Run `src/WireDock.Mcp/server.py` with the `.venv` Python over stdio, for
+example in Claude Desktop's config
+(`%APPDATA%\Claude\claude_desktop_config.json`):
+
+```json
+{
+  "mcpServers": {
+    "wiredock": {
+      "command": "C:/path/to/WireDock/.venv/Scripts/python.exe",
+      "args": ["-u", "C:/path/to/WireDock/src/WireDock.Mcp/server.py"]
+    }
+  }
+}
+```
+
+The WireDock UI must already be open and connected to the phone; the MCP
+server finds the local backend port from hints in `%TEMP%\WireDock\` and only
+ever talks to `127.0.0.1`.
+
+Safety defaults:
+
+- **Read-only by default**: `screenshot`, `get_display_info`, `get_clipboard`,
+  `list_accessibility`, `get_temperature`, `status`.
+- Control tools (`tap`, `long_press`, `double_tap`, `swipe`, `press_button`,
+  `rotate`, `press_key`, `type_text`) require `set_control(enabled=true)`
+  first; `emergency_stop` revokes control immediately.
+- Sensors and Bluetooth are likewise opt-in (`set_sensor`, `set_bluetooth`).
+  Bluetooth recordings are written locally to
+  `%LOCALAPPDATA%\WireDock\bt-recordings\`.
+- Actions are audit-logged locally to `%TEMP%\WireDock\mcp-audit.log`.
+- Screenshots only leave the machine if you connect an AI client that sends
+  them to its cloud; WireDock itself has no account, telemetry, or cloud.
+
+## Packaging
+
+`scripts/package-release.ps1` builds a `WireDock-<version>-win-x64.zip`
+(UI publish output + engine/MCP sources + setup/start launchers). It has not
+yet been verified end-to-end on Windows; test the zip on a clean folder with
+a real iPhone before publishing a release.
+
+## License
+
+GPL-3.0 (see `LICENSE`), matching the pymobiledevice3 foundation.
+
+---
+
+# WireDock
+
 Windows 上的 iPhone 有線鏡像與操作（類 Continuity 體驗），以及供 AI Agent 使用的本機 MCP server。
 
 ## 目錄
@@ -40,7 +135,7 @@ Claude Desktop 設定範例（`%APPDATA%\Claude\claude_desktop_config.json`）�
 
 ```powershell
 python -m venv .venv
-.venv\Scripts\python.exe -m pip install pymobiledevice3 mcp pillow bleak numpy av sounddevice
+.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
 建置 UI（運行目錄為 `src/WireDock.Ui/bin/x64/Debug/net10.0-windows10.0.26100.0/win-x64/`）：
